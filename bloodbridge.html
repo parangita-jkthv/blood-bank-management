@@ -1,0 +1,1453 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BloodBridge — Blood Bank Management</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,600;0,9..144,700;1,9..144,400&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0D0D0D;--bg2:#141414;--bg3:#1A1A1A;--bg4:#222;
+  --border:#2A2A2A;--border2:rgba(255,255,255,0.06);
+  --red:#E53E3E;--red-d:#C53030;--red-glow:rgba(229,62,62,0.15);--red-dim:rgba(229,62,62,0.08);
+  --green:#38A169;--green-dim:rgba(56,161,105,0.12);
+  --amber:#D69E2E;--amber-dim:rgba(214,158,46,0.12);
+  --blue:#3182CE;--blue-dim:rgba(49,130,206,0.12);
+  --text:#F0EDE8;--text2:#9A9087;--text3:#5A5450;
+  --font-display:'Fraunces',serif;--font-body:'DM Sans',sans-serif;--font-mono:'DM Mono',monospace;
+  --radius:10px;--radius-sm:6px;
+}
+html{scroll-behavior:smooth}
+body{font-family:var(--font-body);background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+
+/* SCROLLBAR */
+::-webkit-scrollbar{width:4px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+
+/* LAYOUT */
+.shell{display:flex;height:100vh;overflow:hidden}
+
+/* SIDEBAR */
+.sidebar{
+  width:220px;flex-shrink:0;
+  background:var(--bg2);
+  border-right:1px solid var(--border);
+  display:flex;flex-direction:column;
+  padding:0;
+  z-index:10;
+}
+.sb-logo{
+  padding:24px 20px 20px;
+  border-bottom:1px solid var(--border);
+  display:flex;align-items:center;gap:10px;
+}
+.sb-logo-icon{
+  width:32px;height:32px;border-radius:8px;
+  background:var(--red);
+  display:flex;align-items:center;justify-content:center;
+  font-size:16px;flex-shrink:0;
+}
+.sb-logo-text{font-family:var(--font-display);font-size:17px;color:var(--text);font-weight:600;letter-spacing:-0.02em}
+.sb-section{padding:16px 12px 8px;font-size:10px;font-weight:600;letter-spacing:0.1em;text-transform:uppercase;color:var(--text3)}
+.sb-link{
+  display:flex;align-items:center;gap:10px;
+  padding:9px 12px;
+  margin:1px 8px;
+  border-radius:var(--radius-sm);
+  font-size:13px;font-weight:500;
+  color:var(--text2);
+  cursor:pointer;
+  border:none;background:transparent;
+  font-family:var(--font-body);
+  transition:all .15s;
+  text-align:left;width:calc(100% - 16px);
+}
+.sb-link:hover{background:var(--bg3);color:var(--text)}
+.sb-link.active{background:var(--red-dim);color:var(--red);border:1px solid rgba(229,62,62,0.2)}
+.sb-link .icon{font-size:15px;width:18px;text-align:center;flex-shrink:0}
+.sb-link .badge-count{
+  margin-left:auto;
+  background:var(--red);color:#fff;
+  font-size:10px;font-weight:700;
+  padding:1px 6px;border-radius:10px;
+  font-family:var(--font-mono);
+}
+.sb-footer{
+  margin-top:auto;padding:16px 20px;
+  border-top:1px solid var(--border);
+  font-size:11px;color:var(--text3);
+  line-height:1.6;
+}
+.sb-footer .dot{
+  display:inline-block;width:6px;height:6px;border-radius:50%;
+  background:var(--green);margin-right:6px;
+  animation:pulse 2s infinite;
+}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+
+/* MAIN */
+.main{flex:1;overflow-y:auto;display:flex;flex-direction:column}
+.topbar{
+  padding:16px 28px;
+  border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;
+  background:var(--bg2);
+  position:sticky;top:0;z-index:5;
+}
+.page-title{font-family:var(--font-display);font-size:22px;font-weight:600;letter-spacing:-0.02em;color:var(--text)}
+.page-subtitle{font-size:12px;color:var(--text3);margin-top:2px}
+.topbar-right{display:flex;align-items:center;gap:10px}
+.btn{
+  padding:8px 18px;border-radius:var(--radius-sm);
+  font-size:13px;font-weight:500;
+  cursor:pointer;border:none;
+  font-family:var(--font-body);
+  transition:all .15s;
+  display:inline-flex;align-items:center;gap:6px;
+}
+.btn-primary{background:var(--red);color:#fff}
+.btn-primary:hover{background:var(--red-d)}
+.btn-ghost{background:transparent;color:var(--text2);border:1px solid var(--border)}
+.btn-ghost:hover{background:var(--bg3);color:var(--text)}
+.btn-sm{padding:6px 12px;font-size:12px}
+.btn-green{background:var(--green);color:#fff}
+.btn-green:hover{background:#2F855A}
+
+/* CONTENT */
+.content{padding:24px 28px;flex:1}
+
+/* PAGES */
+.page{display:none}
+.page.active{display:block}
+
+/* METRICS ROW */
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:22px}
+.metric-card{
+  background:var(--bg2);border:1px solid var(--border);
+  border-radius:var(--radius);padding:18px 20px;
+  position:relative;overflow:hidden;
+}
+.metric-card::after{
+  content:'';position:absolute;top:0;left:0;right:0;height:2px;
+}
+.metric-card.m-red::after{background:var(--red)}
+.metric-card.m-green::after{background:var(--green)}
+.metric-card.m-amber::after{background:var(--amber)}
+.metric-card.m-blue::after{background:var(--blue)}
+.mc-label{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.08em;color:var(--text3);margin-bottom:10px}
+.mc-value{font-family:var(--font-display);font-size:36px;line-height:1;letter-spacing:-0.03em}
+.mc-value.red{color:var(--red)}.mc-value.green{color:var(--green)}.mc-value.amber{color:var(--amber)}.mc-value.blue{color:var(--blue)}
+.mc-sub{font-size:12px;color:var(--text3);margin-top:6px}
+
+/* CARDS */
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden}
+.card-head{
+  padding:14px 18px;border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;
+}
+.card-head h3{font-size:13px;font-weight:600;color:var(--text);letter-spacing:0.01em}
+.card-body{padding:18px}
+
+/* GRID LAYOUTS */
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.mb-4{margin-bottom:14px}
+.mb-6{margin-bottom:22px}
+
+/* BLOOD INVENTORY GRID */
+.inv-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:16px}
+.inv-cell{
+  background:var(--bg3);border:1px solid var(--border2);
+  border-radius:8px;padding:14px;
+  display:flex;flex-direction:column;align-items:center;
+  cursor:pointer;transition:all .2s;
+  position:relative;
+}
+.inv-cell:hover{border-color:var(--red);background:var(--red-dim)}
+.inv-cell.critical{border-color:rgba(229,62,62,0.5);background:var(--red-dim)}
+.inv-cell.critical::before{
+  content:'!';
+  position:absolute;top:6px;right:8px;
+  width:16px;height:16px;border-radius:50%;
+  background:var(--red);color:#fff;
+  font-size:10px;font-weight:700;
+  display:flex;align-items:center;justify-content:center;
+}
+.inv-cell.low{border-color:rgba(214,158,46,0.4);background:var(--amber-dim)}
+.inv-btype{
+  font-family:var(--font-display);font-size:24px;font-weight:700;
+  letter-spacing:-0.02em;margin-bottom:4px;
+}
+.inv-units{font-size:13px;font-weight:600;font-family:var(--font-mono)}
+.inv-units.red{color:var(--red)}.inv-units.amber{color:var(--amber)}.inv-units.green{color:var(--green)}
+.inv-label{font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:0.06em;margin-top:4px}
+.inv-bar{width:100%;height:3px;background:var(--bg);border-radius:2px;margin-top:8px;overflow:hidden}
+.inv-bar-fill{height:100%;border-radius:2px;transition:width 1s ease}
+
+/* TABLE */
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+thead tr{border-bottom:1px solid var(--border)}
+th{text-align:left;padding:10px 14px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.07em;color:var(--text3)}
+td{padding:11px 14px;border-bottom:1px solid rgba(255,255,255,0.03);color:var(--text2);vertical-align:middle}
+tr:hover td{background:rgba(255,255,255,0.02);color:var(--text)}
+tr:last-child td{border-bottom:none}
+td strong{color:var(--text);font-weight:500}
+
+/* TAGS */
+.tag{
+  display:inline-flex;align-items:center;
+  padding:3px 9px;border-radius:4px;
+  font-size:11px;font-weight:600;
+  font-family:var(--font-mono);letter-spacing:0.02em;
+}
+.tag-bt{background:rgba(229,62,62,0.15);color:#FC8181}
+.tag-ok{background:var(--green-dim);color:#68D391}
+.tag-low{background:var(--amber-dim);color:#F6E05E}
+.tag-critical{background:var(--red-dim);color:var(--red)}
+.tag-urgent{background:var(--red-dim);color:var(--red)}
+.tag-normal{background:var(--blue-dim);color:#63B3ED}
+.tag-pending{background:rgba(255,255,255,0.06);color:var(--text2)}
+.tag-filled{background:var(--green-dim);color:#68D391}
+.tag-expiring{background:rgba(214,158,46,0.2);color:#ECC94B}
+
+/* ALERT CARDS */
+.alert-list{display:flex;flex-direction:column;gap:8px}
+.alert-item{
+  display:flex;gap:12px;align-items:flex-start;
+  padding:12px 14px;border-radius:var(--radius-sm);
+  border:1px solid;
+}
+.alert-item.critical{background:rgba(229,62,62,0.06);border-color:rgba(229,62,62,0.25)}
+.alert-item.warning{background:rgba(214,158,46,0.06);border-color:rgba(214,158,46,0.2)}
+.alert-item.info{background:rgba(49,130,206,0.06);border-color:rgba(49,130,206,0.2)}
+.ai-icon{font-size:16px;margin-top:2px;flex-shrink:0}
+.ai-title{font-size:13px;font-weight:600;color:var(--text);margin-bottom:2px}
+.ai-desc{font-size:12px;color:var(--text3);line-height:1.5}
+.ai-time{font-size:11px;color:var(--text3);margin-top:4px;font-family:var(--font-mono)}
+
+/* FORM */
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.form-group{display:flex;flex-direction:column;gap:6px}
+.form-group.full{grid-column:1/-1}
+label{font-size:12px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:0.06em}
+input,select,textarea{
+  padding:10px 12px;
+  background:var(--bg3);
+  border:1px solid var(--border);
+  border-radius:var(--radius-sm);
+  color:var(--text);
+  font-family:var(--font-body);font-size:13px;
+  outline:none;
+  transition:border-color .15s;
+  width:100%;
+}
+input:focus,select:focus,textarea:focus{border-color:var(--red)}
+select option{background:var(--bg3)}
+textarea{resize:none;line-height:1.6}
+.form-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:6px;grid-column:1/-1}
+
+/* MODAL */
+.modal-overlay{
+  position:fixed;inset:0;z-index:50;
+  background:rgba(0,0,0,0.7);
+  backdrop-filter:blur(4px);
+  display:none;align-items:center;justify-content:center;
+}
+.modal-overlay.open{display:flex}
+.modal{
+  background:var(--bg2);
+  border:1px solid var(--border);
+  border-radius:14px;
+  width:500px;max-width:94vw;
+  max-height:90vh;overflow-y:auto;
+}
+.modal-head{
+  padding:20px 24px 16px;
+  border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;
+}
+.modal-head h2{font-family:var(--font-display);font-size:20px;font-weight:600;letter-spacing:-0.02em}
+.modal-close{
+  background:transparent;border:none;cursor:pointer;
+  color:var(--text3);font-size:20px;line-height:1;
+  transition:color .15s;padding:0;
+}
+.modal-close:hover{color:var(--text)}
+.modal-body{padding:22px 24px}
+.modal-footer{
+  padding:14px 24px;border-top:1px solid var(--border);
+  display:flex;gap:10px;justify-content:flex-end;
+}
+
+/* TOAST */
+.toast-container{position:fixed;bottom:24px;right:24px;z-index:100;display:flex;flex-direction:column;gap:8px}
+.toast{
+  background:var(--bg3);border:1px solid var(--border);
+  border-radius:var(--radius);
+  padding:12px 18px;
+  font-size:13px;
+  display:flex;align-items:center;gap:10px;
+  box-shadow:0 8px 32px rgba(0,0,0,0.4);
+  animation:slideIn .25s ease;
+  min-width:260px;
+}
+.toast.success{border-left:3px solid var(--green)}
+.toast.error{border-left:3px solid var(--red)}
+.toast.warning{border-left:3px solid var(--amber)}
+@keyframes slideIn{from{opacity:0;transform:translateX(20px)}to{opacity:1;transform:translateX(0)}}
+
+/* EXPIRY ITEMS */
+.expiry-list{display:flex;flex-direction:column;gap:6px;padding:14px}
+.expiry-item{
+  display:flex;align-items:center;gap:12px;
+  padding:10px 12px;
+  background:var(--bg3);border-radius:var(--radius-sm);
+  font-size:13px;
+}
+.ei-bt{
+  width:44px;height:44px;border-radius:8px;
+  display:flex;align-items:center;justify-content:center;
+  font-family:var(--font-display);font-size:14px;font-weight:700;
+  flex-shrink:0;
+}
+.ei-info{flex:1}
+.ei-name{font-weight:500;color:var(--text)}
+.ei-meta{font-size:11px;color:var(--text3);margin-top:2px;font-family:var(--font-mono)}
+.ei-days{
+  font-size:12px;font-weight:700;font-family:var(--font-mono);
+  padding:3px 10px;border-radius:4px;
+}
+.ei-days.urgent{background:var(--red-dim);color:var(--red)}
+.ei-days.soon{background:var(--amber-dim);color:var(--amber)}
+.ei-days.ok{background:var(--green-dim);color:var(--green)}
+
+/* MINI CHART BARS */
+.mini-bars{display:flex;align-items:flex-end;gap:3px;height:50px}
+.mini-bar{
+  flex:1;border-radius:2px 2px 0 0;
+  background:var(--red);opacity:0.5;
+  transition:opacity .2s;
+  min-height:4px;
+}
+.mini-bar:hover{opacity:1}
+
+/* SEARCH + FILTER ROW */
+.toolbar{display:flex;gap:10px;margin-bottom:16px;align-items:center}
+.search-input{
+  flex:1;padding:8px 14px;
+  background:var(--bg3);border:1px solid var(--border);
+  border-radius:var(--radius-sm);color:var(--text);
+  font-family:var(--font-body);font-size:13px;outline:none;
+}
+.search-input:focus{border-color:rgba(229,62,62,0.5)}
+.filter-select{
+  padding:8px 12px;background:var(--bg3);border:1px solid var(--border);
+  border-radius:var(--radius-sm);color:var(--text2);
+  font-size:12px;font-family:var(--font-body);outline:none;cursor:pointer;
+}
+
+/* EMPTY STATE */
+.empty{text-align:center;padding:48px 24px;color:var(--text3)}
+.empty .icon{font-size:36px;margin-bottom:12px}
+.empty p{font-size:13px}
+
+/* RESPONSIVE */
+@media(max-width:900px){
+  .sidebar{width:60px}
+  .sb-logo-text,.sb-link span:not(.icon),.sb-section,.sb-footer{display:none}
+  .sb-link{justify-content:center;margin:2px 4px}
+  .metrics{grid-template-columns:1fr 1fr}
+  .inv-grid{grid-template-columns:repeat(4,1fr)}
+}
+@media(max-width:600px){
+  .metrics{grid-template-columns:1fr 1fr}
+  .grid-2{grid-template-columns:1fr}
+  .form-grid{grid-template-columns:1fr}
+  .inv-grid{grid-template-columns:repeat(4,1fr)}
+}
+</style>
+</head>
+<body>
+
+<div class="shell">
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="sb-logo">
+    <div class="sb-logo-icon">🩸</div>
+    <span class="sb-logo-text">BloodBridge</span>
+  </div>
+
+  <div class="sb-section">Main</div>
+  <button class="sb-link active" onclick="goto('dashboard',this)"><span class="icon">⬛</span><span>Dashboard</span></button>
+  <button class="sb-link" onclick="goto('inventory',this)"><span class="icon">🗄</span><span>Inventory</span></button>
+  <button class="sb-link" onclick="goto('donations',this)"><span class="icon">💉</span><span>Donations</span></button>
+  <button class="sb-link" onclick="goto('requests',this)"><span class="icon">📋</span><span>Requests</span></button>
+
+  <div class="sb-section">Management</div>
+  <button class="sb-link" onclick="goto('donors',this)"><span class="icon">👤</span><span>Donors</span></button>
+  <button class="sb-link" onclick="goto('expiry',this)"><span class="icon">⏱</span><span>Expiry Track</span></button>
+  <button class="sb-link" id="alert-nav-btn" onclick="goto('alerts',this)"><span class="icon">🔔</span><span>Alerts</span><span class="badge-count" id="alert-badge">0</span></button>
+
+  <div class="sb-footer">
+    <div><span class="dot"></span>System active</div>
+    <div style="margin-top:4px;" id="sb-date"></div>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<div class="main">
+  <div class="topbar">
+    <div>
+      <div class="page-title" id="topbar-title">Dashboard</div>
+      <div class="page-subtitle" id="topbar-sub">Blood bank overview</div>
+    </div>
+    <div class="topbar-right">
+      <button class="btn btn-ghost btn-sm" onclick="openModal('donationModal')">+ Log Donation</button>
+      <button class="btn btn-primary btn-sm" onclick="openModal('requestModal')">+ New Request</button>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- ═══ DASHBOARD ═══ -->
+    <div class="page active" id="page-dashboard">
+      <div class="metrics">
+        <div class="metric-card m-red">
+          <div class="mc-label">Critical Types</div>
+          <div class="mc-value red" id="dash-critical">0</div>
+          <div class="mc-sub">Below safety threshold</div>
+        </div>
+        <div class="metric-card m-amber">
+          <div class="mc-label">Expiring Soon</div>
+          <div class="mc-value amber" id="dash-expiring">0</div>
+          <div class="mc-sub">Within 7 days</div>
+        </div>
+        <div class="metric-card m-green">
+          <div class="mc-label">Total Units</div>
+          <div class="mc-value green" id="dash-total">0</div>
+          <div class="mc-sub">Across all blood types</div>
+        </div>
+        <div class="metric-card m-blue">
+          <div class="mc-label">Pending Requests</div>
+          <div class="mc-value blue" id="dash-pending">0</div>
+          <div class="mc-sub">Awaiting fulfilment</div>
+        </div>
+      </div>
+
+      <div class="grid-2 mb-4">
+        <div class="card">
+          <div class="card-head"><h3>Blood Inventory — Live</h3><button class="btn btn-ghost btn-sm" onclick="goto('inventory', document.querySelector('.sb-link:nth-child(5))'))">View all</button></div>
+          <div class="inv-grid" id="dash-inv-grid"></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>🔴 Active Alerts</h3></div>
+          <div class="card-body" id="dash-alerts-list">
+            <div class="empty"><div class="icon">✅</div><p>No alerts at this time</p></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head"><h3>Recent Donations</h3></div>
+          <div class="table-wrap"><table>
+            <thead><tr><th>Donor</th><th>Blood Type</th><th>Units</th><th>Date</th></tr></thead>
+            <tbody id="dash-donations-tbody">
+              <tr><td colspan="4"><div class="empty"><p>No donations logged yet</p></div></td></tr>
+            </tbody>
+          </table></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>Recent Requests</h3></div>
+          <div class="table-wrap"><table>
+            <thead><tr><th>Patient</th><th>Type</th><th>Units</th><th>Status</th></tr></thead>
+            <tbody id="dash-requests-tbody">
+              <tr><td colspan="4"><div class="empty"><p>No requests yet</p></div></td></tr>
+            </tbody>
+          </table></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ INVENTORY ═══ -->
+    <div class="page" id="page-inventory">
+      <div class="card mb-6">
+        <div class="card-head">
+          <h3>Blood Stock — All Types</h3>
+          <button class="btn btn-primary btn-sm" onclick="openModal('adjustModal')">+ Adjust Stock</button>
+        </div>
+        <div class="inv-grid" id="full-inv-grid"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h3>Inventory Log</h3></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Date/Time</th><th>Blood Type</th><th>Action</th><th>Units</th><th>Source</th><th>Notes</th></tr></thead>
+            <tbody id="inv-log-tbody">
+              <tr><td colspan="6"><div class="empty"><p>No inventory changes logged</p></div></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ DONATIONS ═══ -->
+    <div class="page" id="page-donations">
+      <div class="toolbar">
+        <input type="text" class="search-input" id="don-search" placeholder="Search donor name..." oninput="renderDonationsTable()">
+        <select class="filter-select" id="don-bt-filter" onchange="renderDonationsTable()">
+          <option value="">All Blood Types</option>
+          <option>A+</option><option>A-</option><option>B+</option><option>B-</option>
+          <option>AB+</option><option>AB-</option><option>O+</option><option>O-</option>
+        </select>
+        <button class="btn btn-primary btn-sm" onclick="openModal('donationModal')">+ Log Donation</button>
+      </div>
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Donor</th><th>Blood Type</th><th>Units (ml)</th><th>Date</th><th>Status</th><th>Notes</th><th></th></tr></thead>
+            <tbody id="donations-tbody">
+              <tr><td colspan="7"><div class="empty"><div class="icon">💉</div><p>No donations yet. Log the first one!</p></div></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ REQUESTS ═══ -->
+    <div class="page" id="page-requests">
+      <div class="toolbar">
+        <input type="text" class="search-input" id="req-search" placeholder="Search patient or hospital..." oninput="renderRequestsTable()">
+        <select class="filter-select" id="req-status-filter" onchange="renderRequestsTable()">
+          <option value="">All Status</option>
+          <option>Pending</option><option>Fulfilled</option><option>Cancelled</option>
+        </select>
+        <select class="filter-select" id="req-bt-filter" onchange="renderRequestsTable()">
+          <option value="">All Types</option>
+          <option>A+</option><option>A-</option><option>B+</option><option>B-</option>
+          <option>AB+</option><option>AB-</option><option>O+</option><option>O-</option>
+        </select>
+        <button class="btn btn-primary btn-sm" onclick="openModal('requestModal')">+ New Request</button>
+      </div>
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Patient</th><th>Hospital</th><th>Blood Type</th><th>Units</th><th>Priority</th><th>Date</th><th>Status</th><th></th></tr></thead>
+            <tbody id="requests-tbody">
+              <tr><td colspan="8"><div class="empty"><div class="icon">📋</div><p>No requests yet.</p></div></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ DONORS ═══ -->
+    <div class="page" id="page-donors">
+      <div class="toolbar">
+        <input type="text" class="search-input" id="donor-search" placeholder="Search by name or phone..." oninput="renderDonorsTable()">
+        <select class="filter-select" id="donor-bt-filter" onchange="renderDonorsTable()">
+          <option value="">All Blood Types</option>
+          <option>A+</option><option>A-</option><option>B+</option><option>B-</option>
+          <option>AB+</option><option>AB-</option><option>O+</option><option>O-</option>
+        </select>
+        <button class="btn btn-primary btn-sm" onclick="openModal('donorModal')">+ Add Donor</button>
+      </div>
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Name</th><th>Blood Type</th><th>Phone</th><th>Last Donation</th><th>Total Donations</th><th>Eligible Next</th><th></th></tr></thead>
+            <tbody id="donors-tbody">
+              <tr><td colspan="7"><div class="empty"><div class="icon">👤</div><p>No donors registered yet.</p></div></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ EXPIRY TRACKING ═══ -->
+    <div class="page" id="page-expiry">
+      <div class="grid-2 mb-4">
+        <div class="card">
+          <div class="card-head"><h3>⚠️ Expiring Within 7 Days</h3></div>
+          <div id="expiry-urgent-list"><div class="empty"><p>No units expiring imminently</p></div></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>📅 Expiring Within 30 Days</h3></div>
+          <div id="expiry-soon-list"><div class="empty"><p>No units expiring soon</p></div></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head">
+          <h3>Add Blood Units with Expiry Date</h3>
+        </div>
+        <div class="card-body">
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Blood Type</label>
+              <select id="exp-bt">
+                <option>A+</option><option>A-</option><option>B+</option><option>B-</option>
+                <option>AB+</option><option>AB-</option><option>O+</option><option>O-</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Number of Units</label>
+              <input type="number" id="exp-units" placeholder="e.g. 5" min="1">
+            </div>
+            <div class="form-group">
+              <label>Collection Date</label>
+              <input type="date" id="exp-collected">
+            </div>
+            <div class="form-group">
+              <label>Expiry Date (max 42 days)</label>
+              <input type="date" id="exp-expiry">
+            </div>
+            <div class="form-group">
+              <label>Donor / Source</label>
+              <input type="text" id="exp-source" placeholder="Donor name or blood bank source">
+            </div>
+            <div class="form-group">
+              <label>Batch ID</label>
+              <input type="text" id="exp-batch" placeholder="e.g. BATCH-2026-001">
+            </div>
+            <div class="form-actions">
+              <button class="btn btn-primary" onclick="addExpiryUnit()">Add Units to Tracker</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ ALERTS ═══ -->
+    <div class="page" id="page-alerts">
+      <div class="card mb-4">
+        <div class="card-head"><h3>All System Alerts</h3><button class="btn btn-ghost btn-sm" onclick="clearAlerts()">Clear All</button></div>
+        <div class="card-body" id="all-alerts-list">
+          <div class="empty"><div class="icon">✅</div><p>System is healthy. No alerts.</p></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h3>Alert Settings — Thresholds</h3></div>
+        <div class="card-body">
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Critical Shortage Threshold (units)</label>
+              <input type="number" id="thresh-critical" value="10" min="1">
+            </div>
+            <div class="form-group">
+              <label>Low Stock Warning Threshold (units)</label>
+              <input type="number" id="thresh-low" value="20" min="1">
+            </div>
+            <div class="form-group">
+              <label>Expiry Warning (days before)</label>
+              <input type="number" id="thresh-expiry" value="7" min="1">
+            </div>
+            <div class="form-group">
+              <label>Max Safe Inventory (units per type)</label>
+              <input type="number" id="thresh-max" value="80" min="1">
+            </div>
+            <div class="form-actions">
+              <button class="btn btn-primary" onclick="saveThresholds()">Save Thresholds</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+</div><!-- /main -->
+</div><!-- /shell -->
+
+<!-- ═══ MODALS ═══ -->
+
+<!-- DONATION MODAL -->
+<div class="modal-overlay" id="donationModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h2>Log Donation</h2>
+      <button class="modal-close" onclick="closeModal('donationModal')">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Donor Name</label>
+          <input type="text" id="don-name" placeholder="Full name">
+        </div>
+        <div class="form-group">
+          <label>Blood Type</label>
+          <select id="don-bt">
+            <option>A+</option><option>A-</option><option>B+</option><option>B-</option>
+            <option>AB+</option><option>AB-</option><option>O+</option><option>O-</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Units (ml)</label>
+          <input type="number" id="don-units" value="450" min="100" max="600">
+        </div>
+        <div class="form-group">
+          <label>Date of Donation</label>
+          <input type="date" id="don-date">
+        </div>
+        <div class="form-group">
+          <label>Phone Number</label>
+          <input type="text" id="don-phone" placeholder="+91 98765 43210">
+        </div>
+        <div class="form-group">
+          <label>Status</label>
+          <select id="don-status">
+            <option>Collected</option>
+            <option>Tested</option>
+            <option>Approved</option>
+            <option>Rejected</option>
+          </select>
+        </div>
+        <div class="form-group full">
+          <label>Notes</label>
+          <textarea id="don-notes" rows="2" placeholder="Optional notes..."></textarea>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('donationModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveDonation()">Save Donation</button>
+    </div>
+  </div>
+</div>
+
+<!-- REQUEST MODAL -->
+<div class="modal-overlay" id="requestModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h2>New Blood Request</h2>
+      <button class="modal-close" onclick="closeModal('requestModal')">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Patient Name</label>
+          <input type="text" id="req-patient" placeholder="Patient full name">
+        </div>
+        <div class="form-group">
+          <label>Hospital / Clinic</label>
+          <input type="text" id="req-hospital" placeholder="Hospital name">
+        </div>
+        <div class="form-group">
+          <label>Blood Type Required</label>
+          <select id="req-bt">
+            <option>A+</option><option>A-</option><option>B+</option><option>B-</option>
+            <option>AB+</option><option>AB-</option><option>O+</option><option>O-</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Units Needed</label>
+          <input type="number" id="req-units" value="1" min="1">
+        </div>
+        <div class="form-group">
+          <label>Priority</label>
+          <select id="req-priority">
+            <option>Normal</option>
+            <option>Urgent</option>
+            <option>Critical</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Required By</label>
+          <input type="date" id="req-date">
+        </div>
+        <div class="form-group full">
+          <label>Notes</label>
+          <textarea id="req-notes" rows="2" placeholder="Additional notes or reason..."></textarea>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('requestModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveRequest()">Submit Request</button>
+    </div>
+  </div>
+</div>
+
+<!-- DONOR MODAL -->
+<div class="modal-overlay" id="donorModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h2>Register Donor</h2>
+      <button class="modal-close" onclick="closeModal('donorModal')">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Full Name</label>
+          <input type="text" id="dn-name" placeholder="Full name">
+        </div>
+        <div class="form-group">
+          <label>Blood Type</label>
+          <select id="dn-bt">
+            <option>A+</option><option>A-</option><option>B+</option><option>B-</option>
+            <option>AB+</option><option>AB-</option><option>O+</option><option>O-</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Phone</label>
+          <input type="text" id="dn-phone" placeholder="+91 ...">
+        </div>
+        <div class="form-group">
+          <label>Date of Birth</label>
+          <input type="date" id="dn-dob">
+        </div>
+        <div class="form-group full">
+          <label>Address</label>
+          <input type="text" id="dn-address" placeholder="City, State">
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('donorModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveDonor()">Register</button>
+    </div>
+  </div>
+</div>
+
+<!-- ADJUST STOCK MODAL -->
+<div class="modal-overlay" id="adjustModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h2>Adjust Inventory</h2>
+      <button class="modal-close" onclick="closeModal('adjustModal')">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Blood Type</label>
+          <select id="adj-bt">
+            <option>A+</option><option>A-</option><option>B+</option><option>B-</option>
+            <option>AB+</option><option>AB-</option><option>O+</option><option>O-</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Action</label>
+          <select id="adj-action">
+            <option value="add">Add Units</option>
+            <option value="remove">Remove Units (used)</option>
+            <option value="expire">Discard Expired</option>
+            <option value="set">Set to exact value</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Units</label>
+          <input type="number" id="adj-units" value="1" min="0">
+        </div>
+        <div class="form-group">
+          <label>Source / Reason</label>
+          <input type="text" id="adj-source" placeholder="e.g. Camp donation / Transfusion">
+        </div>
+        <div class="form-group full">
+          <label>Notes</label>
+          <textarea id="adj-notes" rows="2" placeholder="Optional..."></textarea>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('adjustModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveAdjust()">Apply Change</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════════════════
+const BLOOD_TYPES = ['A+','A-','B+','B-','AB+','AB-','O+','O-'];
+const SHELF_LIFE = 42; // days
+
+let state = loadState() || {
+  inventory: { 'A+':0,'A-':0,'B+':0,'B-':0,'AB+':0,'AB-':0,'O+':0,'O-':0 },
+  donations: [],
+  requests: [],
+  donors: [],
+  expiryUnits: [],
+  invLog: [],
+  alerts: [],
+  thresholds: { critical: 10, low: 20, expiry: 7, max: 80 }
+};
+
+function loadState() {
+  try { const s = localStorage.getItem('bb_state'); return s ? JSON.parse(s) : null; } catch(e) { return null; }
+}
+function saveState() {
+  try { localStorage.setItem('bb_state', JSON.stringify(state)); } catch(e) {}
+}
+
+// ═══════════════════════════════════════════════════════════════
+// NAVIGATION
+// ═══════════════════════════════════════════════════════════════
+const pageTitles = {
+  dashboard: ['Dashboard','Blood bank overview'],
+  inventory: ['Inventory','Manage blood stock'],
+  donations: ['Donations','Donation log'],
+  requests: ['Requests','Blood requests tracker'],
+  donors: ['Donors','Registered donor registry'],
+  expiry: ['Expiry Tracking','Monitor blood unit shelf life'],
+  alerts: ['Alerts','System warnings & notifications']
+};
+
+function goto(page, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.sb-link').forEach(l => l.classList.remove('active'));
+  document.getElementById('page-' + page).classList.add('active');
+  if (btn && btn.classList) btn.classList.add('active');
+  const [title, sub] = pageTitles[page] || [page, ''];
+  document.getElementById('topbar-title').textContent = title;
+  document.getElementById('topbar-sub').textContent = sub;
+  renderPage(page);
+}
+
+function renderPage(page) {
+  if (page === 'dashboard') renderDashboard();
+  if (page === 'inventory') renderInventoryPage();
+  if (page === 'donations') renderDonationsTable();
+  if (page === 'requests') renderRequestsTable();
+  if (page === 'donors') renderDonorsTable();
+  if (page === 'expiry') renderExpiryPage();
+  if (page === 'alerts') renderAlertsPage();
+}
+
+// ═══════════════════════════════════════════════════════════════
+// DASHBOARD
+// ═══════════════════════════════════════════════════════════════
+function renderDashboard() {
+  checkAlerts();
+  const t = state.thresholds;
+  const critical = BLOOD_TYPES.filter(bt => state.inventory[bt] < t.critical).length;
+  const totalUnits = Object.values(state.inventory).reduce((a,b) => a+b, 0);
+  const pending = state.requests.filter(r => r.status === 'Pending').length;
+  const today = new Date();
+  const expiring = state.expiryUnits.filter(u => {
+    const d = new Date(u.expiry);
+    const diff = Math.ceil((d - today) / 86400000);
+    return diff >= 0 && diff <= t.expiry;
+  }).length;
+
+  document.getElementById('dash-critical').textContent = critical;
+  document.getElementById('dash-expiring').textContent = expiring;
+  document.getElementById('dash-total').textContent = totalUnits;
+  document.getElementById('dash-pending').textContent = pending;
+
+  renderInvGrid('dash-inv-grid');
+  renderDashAlerts();
+  renderDashDonations();
+  renderDashRequests();
+  updateAlertBadge();
+}
+
+function renderInvGrid(containerId) {
+  const t = state.thresholds;
+  const container = document.getElementById(containerId);
+  container.innerHTML = BLOOD_TYPES.map(bt => {
+    const units = state.inventory[bt];
+    const pct = Math.min(100, Math.round(units / t.max * 100));
+    let cls = '', uCls = 'green';
+    if (units < t.critical) { cls = 'critical'; uCls = 'red'; }
+    else if (units < t.low) { cls = 'low'; uCls = 'amber'; }
+    const barColor = uCls === 'red' ? '#E53E3E' : uCls === 'amber' ? '#D69E2E' : '#38A169';
+    return `<div class="inv-cell ${cls}" onclick="openAdjustFor('${bt}')">
+      <div class="inv-btype" style="color:${barColor}">${bt}</div>
+      <div class="inv-units ${uCls}">${units}</div>
+      <div class="inv-label">units</div>
+      <div class="inv-bar"><div class="inv-bar-fill" style="width:${pct}%;background:${barColor}"></div></div>
+    </div>`;
+  }).join('');
+}
+
+function renderDashAlerts() {
+  const el = document.getElementById('dash-alerts-list');
+  const active = state.alerts.filter(a => !a.dismissed).slice(0,5);
+  if (!active.length) {
+    el.innerHTML = '<div class="empty"><div class="icon">✅</div><p>No alerts</p></div>'; return;
+  }
+  el.innerHTML = `<div class="alert-list">${active.map(a => alertHTML(a)).join('')}</div>`;
+}
+
+function renderDashDonations() {
+  const tbody = document.getElementById('dash-donations-tbody');
+  const recent = [...state.donations].reverse().slice(0,5);
+  if (!recent.length) {
+    tbody.innerHTML = '<tr><td colspan="4"><div class="empty"><p>No donations yet</p></div></td></tr>'; return;
+  }
+  tbody.innerHTML = recent.map(d =>
+    `<tr><td><strong>${d.name}</strong></td><td><span class="tag tag-bt">${d.bt}</span></td><td>${d.units}ml</td><td>${fmtDate(d.date)}</td></tr>`
+  ).join('');
+}
+
+function renderDashRequests() {
+  const tbody = document.getElementById('dash-requests-tbody');
+  const recent = [...state.requests].reverse().slice(0,5);
+  if (!recent.length) {
+    tbody.innerHTML = '<tr><td colspan="4"><div class="empty"><p>No requests yet</p></div></td></tr>'; return;
+  }
+  tbody.innerHTML = recent.map(r =>
+    `<tr><td><strong>${r.patient}</strong></td><td><span class="tag tag-bt">${r.bt}</span></td><td>${r.units}</td><td><span class="tag tag-${r.status==='Pending'?'pending':r.status==='Fulfilled'?'filled':'critical'}">${r.status}</span></td></tr>`
+  ).join('');
+}
+
+// ═══════════════════════════════════════════════════════════════
+// INVENTORY PAGE
+// ═══════════════════════════════════════════════════════════════
+function renderInventoryPage() {
+  renderInvGrid('full-inv-grid');
+  const tbody = document.getElementById('inv-log-tbody');
+  if (!state.invLog.length) {
+    tbody.innerHTML = '<tr><td colspan="6"><div class="empty"><p>No changes logged</p></div></td></tr>'; return;
+  }
+  tbody.innerHTML = [...state.invLog].reverse().map(l =>
+    `<tr><td style="font-family:var(--font-mono);font-size:11px">${l.ts}</td>
+    <td><span class="tag tag-bt">${l.bt}</span></td>
+    <td><span class="tag ${l.action==='add'||l.action==='set'?'tag-ok':l.action==='expire'?'tag-expiring':'tag-critical'}">${l.action}</span></td>
+    <td style="font-family:var(--font-mono)">${l.units >= 0 ? '+' : ''}${l.units}</td>
+    <td>${l.source||'—'}</td><td style="color:var(--text3)">${l.notes||'—'}</td></tr>`
+  ).join('');
+}
+
+// ═══════════════════════════════════════════════════════════════
+// DONATIONS
+// ═══════════════════════════════════════════════════════════════
+function saveDonation() {
+  const name = v('don-name'); const bt = v('don-bt');
+  const units = parseInt(v('don-units')); const date = v('don-date');
+  if (!name || !date) { toast('Please fill in donor name and date.','error'); return; }
+
+  const d = { id: uid(), name, bt, units, date, phone: v('don-phone'), status: v('don-status'), notes: v('don-notes'), ts: nowStr() };
+  state.donations.push(d);
+
+  // Update inventory if approved/collected
+  if (d.status === 'Collected' || d.status === 'Approved' || d.status === 'Tested') {
+    const unitCount = Math.round(units / 450);
+    state.inventory[bt] = (state.inventory[bt] || 0) + Math.max(1, unitCount);
+    logInv(bt, 'add', Math.max(1, unitCount), 'Donation', d.name);
+  }
+
+  // Auto-register donor if new
+  if (!state.donors.find(dn => dn.name.toLowerCase() === name.toLowerCase())) {
+    state.donors.push({ id: uid(), name, bt, phone: v('don-phone'), lastDonation: date, totalDonations: 1, ts: nowStr() });
+  } else {
+    const dn = state.donors.find(dn => dn.name.toLowerCase() === name.toLowerCase());
+    dn.lastDonation = date;
+    dn.totalDonations = (dn.totalDonations || 0) + 1;
+  }
+
+  saveState(); closeModal('donationModal'); clearForm(['don-name','don-phone','don-notes']);
+  checkAlerts(); updateAlertBadge();
+  toast(`Donation from ${name} (${bt}) logged successfully!`, 'success');
+  renderPage(currentPage());
+}
+
+function renderDonationsTable() {
+  const q = document.getElementById('don-search')?.value.toLowerCase() || '';
+  const bt = document.getElementById('don-bt-filter')?.value || '';
+  const tbody = document.getElementById('donations-tbody');
+  let data = [...state.donations].reverse().filter(d =>
+    (!q || d.name.toLowerCase().includes(q)) && (!bt || d.bt === bt)
+  );
+  if (!data.length) {
+    tbody.innerHTML = '<tr><td colspan="7"><div class="empty"><div class="icon">💉</div><p>No donations match filters.</p></div></td></tr>'; return;
+  }
+  tbody.innerHTML = data.map(d =>
+    `<tr>
+      <td><strong>${d.name}</strong></td>
+      <td><span class="tag tag-bt">${d.bt}</span></td>
+      <td style="font-family:var(--font-mono)">${d.units}ml</td>
+      <td>${fmtDate(d.date)}</td>
+      <td><span class="tag ${d.status==='Approved'?'tag-ok':d.status==='Rejected'?'tag-critical':'tag-pending'}">${d.status}</span></td>
+      <td style="color:var(--text3);font-size:12px">${d.notes||'—'}</td>
+      <td><button class="btn btn-ghost btn-sm" onclick="deleteDonation('${d.id}')">✕</button></td>
+    </tr>`
+  ).join('');
+}
+
+function deleteDonation(id) {
+  if (!confirm('Remove this donation record?')) return;
+  state.donations = state.donations.filter(d => d.id !== id);
+  saveState(); renderDonationsTable(); toast('Donation removed.','warning');
+}
+
+// ═══════════════════════════════════════════════════════════════
+// REQUESTS
+// ═══════════════════════════════════════════════════════════════
+function saveRequest() {
+  const patient = v('req-patient'); const hospital = v('req-hospital');
+  const bt = v('req-bt'); const units = parseInt(v('req-units'));
+  const priority = v('req-priority'); const date = v('req-date');
+  if (!patient || !hospital) { toast('Please fill patient and hospital.','error'); return; }
+
+  const r = { id: uid(), patient, hospital, bt, units, priority, date, notes: v('req-notes'), status: 'Pending', ts: nowStr() };
+  state.requests.push(r);
+
+  // Check if we can fulfil
+  if (state.inventory[bt] >= units) {
+    r.status = 'Fulfilled';
+    state.inventory[bt] -= units;
+    logInv(bt, 'remove', -units, 'Request', `${patient} @ ${hospital}`);
+    toast(`Request fulfilled! ${units} unit(s) of ${bt} dispatched to ${hospital}.`, 'success');
+  } else {
+    const avail = state.inventory[bt];
+    toast(`Request logged. Only ${avail} unit(s) of ${bt} available — marked Pending.`, 'warning');
+    addAlert('critical', `Insufficient ${bt} stock`, `Request for ${units} unit(s) of ${bt} for ${patient} at ${hospital} cannot be fulfilled. Available: ${avail} units.`);
+  }
+
+  saveState(); closeModal('requestModal'); clearForm(['req-patient','req-hospital','req-notes']);
+  checkAlerts(); updateAlertBadge();
+  renderPage(currentPage());
+}
+
+function renderRequestsTable() {
+  const q = document.getElementById('req-search')?.value.toLowerCase() || '';
+  const st = document.getElementById('req-status-filter')?.value || '';
+  const bt = document.getElementById('req-bt-filter')?.value || '';
+  const tbody = document.getElementById('requests-tbody');
+  let data = [...state.requests].reverse().filter(r =>
+    (!q || r.patient.toLowerCase().includes(q) || r.hospital.toLowerCase().includes(q)) &&
+    (!st || r.status === st) && (!bt || r.bt === bt)
+  );
+  if (!data.length) {
+    tbody.innerHTML = '<tr><td colspan="8"><div class="empty"><div class="icon">📋</div><p>No requests match filters.</p></div></td></tr>'; return;
+  }
+  tbody.innerHTML = data.map(r =>
+    `<tr>
+      <td><strong>${r.patient}</strong></td>
+      <td style="color:var(--text2)">${r.hospital}</td>
+      <td><span class="tag tag-bt">${r.bt}</span></td>
+      <td style="font-family:var(--font-mono)">${r.units}</td>
+      <td><span class="tag ${r.priority==='Critical'?'tag-critical':r.priority==='Urgent'?'tag-urgent':'tag-normal'}">${r.priority}</span></td>
+      <td>${fmtDate(r.date)}</td>
+      <td><span class="tag ${r.status==='Pending'?'tag-pending':r.status==='Fulfilled'?'tag-filled':'tag-critical'}">${r.status}</span></td>
+      <td style="display:flex;gap:4px">
+        ${r.status==='Pending'?`<button class="btn btn-green btn-sm" onclick="fulfillRequest('${r.id}')">✓</button>`:''}
+        <button class="btn btn-ghost btn-sm" onclick="deleteRequest('${r.id}')">✕</button>
+      </td>
+    </tr>`
+  ).join('');
+}
+
+function fulfillRequest(id) {
+  const r = state.requests.find(r => r.id === id);
+  if (!r) return;
+  if (state.inventory[r.bt] < r.units) { toast(`Still insufficient ${r.bt} stock (${state.inventory[r.bt]} available).`,'error'); return; }
+  r.status = 'Fulfilled';
+  state.inventory[r.bt] -= r.units;
+  logInv(r.bt, 'remove', -r.units, 'Request fulfilled', r.patient);
+  saveState(); checkAlerts(); updateAlertBadge();
+  renderRequestsTable(); renderInvGrid('full-inv-grid');
+  toast(`Request fulfilled for ${r.patient}. ${r.units} unit(s) of ${r.bt} dispatched.`,'success');
+}
+
+function deleteRequest(id) {
+  if (!confirm('Remove this request?')) return;
+  state.requests = state.requests.filter(r => r.id !== id);
+  saveState(); renderRequestsTable(); toast('Request removed.','warning');
+}
+
+// ═══════════════════════════════════════════════════════════════
+// DONORS
+// ═══════════════════════════════════════════════════════════════
+function saveDonor() {
+  const name = v('dn-name'); const bt = v('dn-bt');
+  if (!name) { toast('Please enter donor name.','error'); return; }
+  state.donors.push({ id: uid(), name, bt, phone: v('dn-phone'), dob: v('dn-dob'), address: v('dn-address'), lastDonation: '', totalDonations: 0, ts: nowStr() });
+  saveState(); closeModal('donorModal'); clearForm(['dn-name','dn-phone','dn-address']);
+  toast(`Donor ${name} registered.`, 'success');
+  renderDonorsTable();
+}
+
+function renderDonorsTable() {
+  const q = document.getElementById('donor-search')?.value.toLowerCase() || '';
+  const bt = document.getElementById('donor-bt-filter')?.value || '';
+  const tbody = document.getElementById('donors-tbody');
+  let data = state.donors.filter(d =>
+    (!q || d.name.toLowerCase().includes(q) || (d.phone||'').includes(q)) && (!bt || d.bt === bt)
+  );
+  if (!data.length) {
+    tbody.innerHTML = '<tr><td colspan="7"><div class="empty"><div class="icon">👤</div><p>No donors registered.</p></div></td></tr>'; return;
+  }
+  tbody.innerHTML = data.map(d => {
+    const nextEligible = d.lastDonation ? new Date(new Date(d.lastDonation).getTime() + 56*86400000).toLocaleDateString('en-IN') : '—';
+    const eligible = !d.lastDonation || (new Date() - new Date(d.lastDonation)) > 56*86400000;
+    return `<tr>
+      <td><strong>${d.name}</strong></td>
+      <td><span class="tag tag-bt">${d.bt}</span></td>
+      <td style="font-family:var(--font-mono)">${d.phone||'—'}</td>
+      <td>${d.lastDonation ? fmtDate(d.lastDonation) : '—'}</td>
+      <td style="font-family:var(--font-mono)">${d.totalDonations||0}</td>
+      <td><span class="tag ${eligible?'tag-ok':'tag-pending'}">${eligible?'Eligible':nextEligible}</span></td>
+      <td><button class="btn btn-ghost btn-sm" onclick="deleteDonor('${d.id}')">✕</button></td>
+    </tr>`;
+  }).join('');
+}
+
+function deleteDonor(id) {
+  if (!confirm('Remove donor?')) return;
+  state.donors = state.donors.filter(d => d.id !== id);
+  saveState(); renderDonorsTable(); toast('Donor removed.','warning');
+}
+
+// ═══════════════════════════════════════════════════════════════
+// EXPIRY TRACKING
+// ═══════════════════════════════════════════════════════════════
+function addExpiryUnit() {
+  const bt = v('exp-bt'); const units = parseInt(v('exp-units'));
+  const collected = v('exp-collected'); const expiry = v('exp-expiry');
+  if (!units || !collected || !expiry) { toast('Please fill all required expiry fields.','error'); return; }
+
+  const expiryDate = new Date(expiry);
+  const today = new Date();
+  const daysLeft = Math.ceil((expiryDate - today) / 86400000);
+
+  if (daysLeft > SHELF_LIFE) { toast(`Expiry date cannot exceed ${SHELF_LIFE} days from today.`,'error'); return; }
+  if (daysLeft < 0) { toast('Expiry date is in the past.','error'); return; }
+
+  state.expiryUnits.push({
+    id: uid(), bt, units, collected, expiry,
+    source: v('exp-source'), batch: v('exp-batch'), ts: nowStr()
+  });
+
+  saveState(); clearForm(['exp-units','exp-collected','exp-expiry','exp-source','exp-batch']);
+  checkAlerts(); updateAlertBadge();
+  toast(`${units} unit(s) of ${bt} added to expiry tracker. Expires in ${daysLeft} day(s).`, daysLeft <= 7 ? 'warning' : 'success');
+  renderExpiryPage();
+}
+
+function renderExpiryPage() {
+  const today = new Date();
+  const thresh = state.thresholds.expiry;
+
+  const sorted = state.expiryUnits
+    .map(u => ({ ...u, daysLeft: Math.ceil((new Date(u.expiry) - today) / 86400000) }))
+    .filter(u => u.daysLeft >= 0)
+    .sort((a,b) => a.daysLeft - b.daysLeft);
+
+  const urgent = sorted.filter(u => u.daysLeft <= thresh);
+  const soon = sorted.filter(u => u.daysLeft > thresh && u.daysLeft <= 30);
+
+  const renderList = (items) => items.length ? `<div class="expiry-list">${items.map(u => {
+    const cls = u.daysLeft <= 3 ? 'urgent' : u.daysLeft <= 7 ? 'soon' : 'ok';
+    const btColor = u.daysLeft <= 7 ? '#E53E3E' : u.daysLeft <= 14 ? '#D69E2E' : '#38A169';
+    return `<div class="expiry-item">
+      <div class="ei-bt" style="background:${btColor}22;color:${btColor}">${u.bt}</div>
+      <div class="ei-info">
+        <div class="ei-name">${u.units} unit(s) — ${u.batch || 'No batch ID'}</div>
+        <div class="ei-meta">Collected: ${fmtDate(u.collected)} · Source: ${u.source||'—'}</div>
+      </div>
+      <div class="ei-days ${cls}">${u.daysLeft}d left</div>
+      <button class="btn btn-ghost btn-sm" onclick="discardUnit('${u.id}')" title="Discard">🗑</button>
+    </div>`;
+  }).join('')}</div>` : '<div class="empty"><p>None</p></div>';
+
+  document.getElementById('expiry-urgent-list').innerHTML = renderList(urgent);
+  document.getElementById('expiry-soon-list').innerHTML = renderList(soon);
+}
+
+function discardUnit(id) {
+  const u = state.expiryUnits.find(u => u.id === id);
+  if (!u) return;
+  state.expiryUnits = state.expiryUnits.filter(u => u.id !== id);
+  state.inventory[u.bt] = Math.max(0, (state.inventory[u.bt]||0) - u.units);
+  logInv(u.bt, 'expire', -u.units, 'Expired/Discarded', u.batch||'');
+  saveState(); checkAlerts(); updateAlertBadge();
+  toast(`${u.units} unit(s) of ${u.bt} discarded.`, 'warning');
+  renderExpiryPage();
+}
+
+// ═══════════════════════════════════════════════════════════════
+// ALERTS
+// ═══════════════════════════════════════════════════════════════
+function checkAlerts() {
+  const t = state.thresholds;
+  const today = new Date();
+
+  // Shortage alerts
+  BLOOD_TYPES.forEach(bt => {
+    const units = state.inventory[bt];
+    const alertId = `shortage-${bt}`;
+    if (units < t.critical) {
+      upsertAlert(alertId, 'critical', `🩸 Critical Shortage: ${bt}`,
+        `${bt} blood stock is critically low — only ${units} unit(s) remaining. Immediate donor recruitment needed.`);
+    } else if (units < t.low) {
+      upsertAlert(alertId, 'warning', `⚠️ Low Stock: ${bt}`,
+        `${bt} blood is below the low threshold — ${units} unit(s) available. Consider restocking soon.`);
+    } else {
+      state.alerts = state.alerts.filter(a => a.id !== alertId);
+    }
+  });
+
+  // Expiry alerts
+  state.expiryUnits.forEach(u => {
+    const daysLeft = Math.ceil((new Date(u.expiry) - today) / 86400000);
+    const alertId = `expiry-${u.id}`;
+    if (daysLeft >= 0 && daysLeft <= t.expiry) {
+      upsertAlert(alertId, 'critical', `⏱ Expiring Soon: ${u.bt}`,
+        `${u.units} unit(s) of ${u.bt} (Batch: ${u.batch||'—'}) will expire in ${daysLeft} day(s). Use or discard immediately.`);
+    }
+  });
+}
+
+function upsertAlert(id, level, title, desc) {
+  const existing = state.alerts.find(a => a.id === id);
+  if (existing) { existing.level = level; existing.title = title; existing.desc = desc; }
+  else { state.alerts.push({ id, level, title, desc, ts: nowStr(), dismissed: false }); }
+}
+
+function addAlert(level, title, desc) {
+  state.alerts.push({ id: uid(), level, title, desc, ts: nowStr(), dismissed: false });
+  saveState();
+}
+
+function updateAlertBadge() {
+  const count = state.alerts.filter(a => !a.dismissed).length;
+  document.getElementById('alert-badge').textContent = count;
+  document.getElementById('alert-badge').style.display = count ? 'inline' : 'none';
+}
+
+function alertHTML(a) {
+  return `<div class="alert-item ${a.level}" id="alert-${a.id}">
+    <div class="ai-icon">${a.level==='critical'?'🔴':a.level==='warning'?'🟡':'🔵'}</div>
+    <div style="flex:1">
+      <div class="ai-title">${a.title}</div>
+      <div class="ai-desc">${a.desc}</div>
+      <div class="ai-time">${a.ts}</div>
+    </div>
+    <button class="btn btn-ghost btn-sm" onclick="dismissAlert('${a.id}')">✕</button>
+  </div>`;
+}
+
+function renderAlertsPage() {
+  const el = document.getElementById('all-alerts-list');
+  const active = state.alerts.filter(a => !a.dismissed);
+  if (!active.length) {
+    el.innerHTML = '<div class="empty"><div class="icon">✅</div><p>All clear — no active alerts.</p></div>'; return;
+  }
+  el.innerHTML = `<div class="alert-list">${active.map(a => alertHTML(a)).join('')}</div>`;
+  document.getElementById('thresh-critical').value = state.thresholds.critical;
+  document.getElementById('thresh-low').value = state.thresholds.low;
+  document.getElementById('thresh-expiry').value = state.thresholds.expiry;
+  document.getElementById('thresh-max').value = state.thresholds.max;
+}
+
+function dismissAlert(id) {
+  const a = state.alerts.find(a => a.id === id);
+  if (a) a.dismissed = true;
+  saveState(); updateAlertBadge();
+  renderAlertsPage(); renderDashAlerts();
+}
+
+function clearAlerts() {
+  state.alerts.forEach(a => a.dismissed = true);
+  saveState(); updateAlertBadge(); renderAlertsPage(); renderDashAlerts();
+  toast('All alerts cleared.','success');
+}
+
+function saveThresholds() {
+  state.thresholds.critical = parseInt(document.getElementById('thresh-critical').value) || 10;
+  state.thresholds.low = parseInt(document.getElementById('thresh-low').value) || 20;
+  state.thresholds.expiry = parseInt(document.getElementById('thresh-expiry').value) || 7;
+  state.thresholds.max = parseInt(document.getElementById('thresh-max').value) || 80;
+  saveState(); checkAlerts(); updateAlertBadge();
+  toast('Thresholds saved and alerts re-evaluated.','success');
+}
+
+// ═══════════════════════════════════════════════════════════════
+// INVENTORY ADJUST
+// ═══════════════════════════════════════════════════════════════
+function openAdjustFor(bt) {
+  document.getElementById('adj-bt').value = bt;
+  openModal('adjustModal');
+}
+
+function saveAdjust() {
+  const bt = v('adj-bt');
+  const action = v('adj-action');
+  const units = parseInt(v('adj-units'));
+  const source = v('adj-source');
+  const notes = v('adj-notes');
+  if (isNaN(units) || units < 0) { toast('Enter a valid unit count.','error'); return; }
+
+  let delta = 0;
+  if (action === 'add') { state.inventory[bt] += units; delta = units; }
+  else if (action === 'remove') { state.inventory[bt] = Math.max(0, state.inventory[bt] - units); delta = -units; }
+  else if (action === 'expire') { state.inventory[bt] = Math.max(0, state.inventory[bt] - units); delta = -units; }
+  else if (action === 'set') { delta = units - state.inventory[bt]; state.inventory[bt] = units; }
+
+  logInv(bt, action, delta, source, notes);
+  saveState(); closeModal('adjustModal'); clearForm(['adj-source','adj-notes']);
+  checkAlerts(); updateAlertBadge();
+  toast(`Inventory updated: ${bt} ${delta >= 0 ? '+' : ''}${delta} units.`, 'success');
+  renderPage(currentPage());
+}
+
+// ═══════════════════════════════════════════════════════════════
+// HELPERS
+// ═══════════════════════════════════════════════════════════════
+function logInv(bt, action, units, source, notes) {
+  state.invLog.push({ bt, action, units, source: source||'', notes: notes||'', ts: nowStr() });
+}
+function v(id) { return document.getElementById(id)?.value?.trim() || ''; }
+function uid() { return Math.random().toString(36).slice(2,9); }
+function nowStr() { return new Date().toLocaleString('en-IN'); }
+function fmtDate(d) { if (!d) return '—'; try { return new Date(d).toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'}); } catch(e){ return d; } }
+function clearForm(ids) { ids.forEach(id => { const el = document.getElementById(id); if(el) el.value=''; }); }
+function currentPage() {
+  const p = document.querySelector('.page.active');
+  return p ? p.id.replace('page-','') : 'dashboard';
+}
+
+function openModal(id) {
+  // set default dates
+  const today = new Date().toISOString().split('T')[0];
+  ['don-date','req-date','exp-collected'].forEach(fid => {
+    const el = document.getElementById(fid); if(el && !el.value) el.value = today;
+  });
+  const expEl = document.getElementById('exp-expiry');
+  if (expEl && !expEl.value) {
+    const maxDate = new Date(); maxDate.setDate(maxDate.getDate() + 42);
+    expEl.value = maxDate.toISOString().split('T')[0];
+  }
+  document.getElementById(id).classList.add('open');
+}
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+function toast(msg, type='success') {
+  const container = document.getElementById('toastContainer');
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  el.innerHTML = `<span>${type==='success'?'✓':type==='error'?'✕':'⚠'}</span><span>${msg}</span>`;
+  container.appendChild(el);
+  setTimeout(() => el.remove(), 4000);
+}
+
+// Close modal on overlay click
+document.querySelectorAll('.modal-overlay').forEach(m => {
+  m.addEventListener('click', e => { if(e.target === m) m.classList.remove('open'); });
+});
+
+// Sidebar date
+document.getElementById('sb-date').textContent = new Date().toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'});
+
+// ═══ INIT ═══
+checkAlerts();
+updateAlertBadge();
+renderDashboard();
+
+// Set expiry thresholds if on alerts page
+document.getElementById('thresh-critical').value = state.thresholds.critical;
+document.getElementById('thresh-low').value = state.thresholds.low;
+document.getElementById('thresh-expiry').value = state.thresholds.expiry;
+document.getElementById('thresh-max').value = state.thresholds.max;
+</script>
+</body>
+</html>
